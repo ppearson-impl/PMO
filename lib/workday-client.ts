@@ -48,12 +48,17 @@ class WorkdayClient {
         return this.accessToken;
       }
 
+      // Extract base URL from API URL (remove /ccx/api/v1 and tenant path)
+      const baseUrl = this.apiUrl.split('/ccx')[0];
+      const tokenUrl = `${baseUrl}/ccx/oauth2/token`;
+
       const response = await axios.post<WorkdayAuthToken>(
-        `${this.apiUrl}/oauth2/token`,
+        tokenUrl,
+        `grant_type=client_credentials&client_id=${encodeURIComponent(this.clientId)}&client_secret=${encodeURIComponent(this.clientSecret)}`,
         {
-          grant_type: 'client_credentials',
-          client_id: this.clientId,
-          client_secret: this.clientSecret,
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
         }
       );
 
@@ -62,6 +67,7 @@ class WorkdayClient {
 
       return this.accessToken;
     } catch (error) {
+      console.error('Auth error details:', error);
       throw new Error('Failed to authenticate with Workday API');
     }
   }
