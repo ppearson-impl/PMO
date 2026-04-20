@@ -52,6 +52,10 @@ class WorkdayClient {
       const baseUrl = this.apiUrl.split('/ccx')[0];
       const tokenUrl = `${baseUrl}/ccx/oauth2/token`;
 
+      console.log('Attempting to authenticate with Workday...');
+      console.log('Token URL:', tokenUrl);
+      console.log('Client ID:', this.clientId?.substring(0, 8) + '...');
+
       const response = await axios.post<WorkdayAuthToken>(
         tokenUrl,
         `grant_type=client_credentials&client_id=${encodeURIComponent(this.clientId)}&client_secret=${encodeURIComponent(this.clientSecret)}`,
@@ -62,13 +66,23 @@ class WorkdayClient {
         }
       );
 
+      console.log('Authentication successful');
       this.accessToken = response.data.access_token;
       this.tokenExpiry = now + response.data.expires_in;
 
       return this.accessToken;
-    } catch (error) {
-      console.error('Auth error details:', error);
-      throw new Error('Failed to authenticate with Workday API');
+    } catch (error: any) {
+      console.error('Auth error details:', {
+        message: error?.message,
+        status: error?.response?.status,
+        statusText: error?.response?.statusText,
+        data: error?.response?.data,
+        config: {
+          url: error?.config?.url,
+          method: error?.config?.method,
+        },
+      });
+      throw new Error(`Failed to authenticate with Workday API: ${error?.response?.data?.error_description || error?.message || 'Unknown error'}`);
     }
   }
 

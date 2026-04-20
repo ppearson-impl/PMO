@@ -5,6 +5,7 @@ interface ForecastResponse {
   success: boolean;
   data?: any;
   error?: string;
+  debug?: any;
 }
 
 export default async function handler(
@@ -18,10 +19,23 @@ export default async function handler(
   try {
     const { employeeId = '21408', weekStartDate } = req.query;
 
+    console.log('API Endpoint called');
+    console.log('Env variables check:', {
+      hasUrl: !!process.env.WORKDAY_API_URL,
+      hasClientId: !!process.env.WORKDAY_CLIENT_ID,
+      hasClientSecret: !!process.env.WORKDAY_CLIENT_SECRET,
+      url: process.env.WORKDAY_API_URL?.substring(0, 50) + '...',
+    });
+
     if (!process.env.WORKDAY_API_URL || !process.env.WORKDAY_CLIENT_ID || !process.env.WORKDAY_CLIENT_SECRET) {
       return res.status(400).json({
         success: false,
         error: 'Workday API credentials not configured',
+        debug: {
+          hasUrl: !!process.env.WORKDAY_API_URL,
+          hasClientId: !!process.env.WORKDAY_CLIENT_ID,
+          hasClientSecret: !!process.env.WORKDAY_CLIENT_SECRET,
+        },
       });
     }
 
@@ -42,6 +56,7 @@ export default async function handler(
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Internal server error',
+      debug: process.env.NODE_ENV === 'development' ? String(error) : undefined,
     });
   }
 }
